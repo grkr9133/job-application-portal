@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}Settings · JobPilot{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+
+<form method="post" action="/settings">
+  <section class="card" id="ai">
+    <h2>AI</h2>
+    <p class="muted">Who scores jobs, tailors your resume, writes cover letters and answers application questions.</p>
+    <fieldset class="radios">
+      <legend class="sr-only">AI option</legend>
+      <label class="check"><input type="radio" name="ai_provider" value="off" {% if ai_mode == 'off' %}checked{% endif %}>
+        <span><strong>Off: free.</strong> Fit scores come from matching keywords in the posting against your resume.
+          Applications use your master resume, plus your cover letter template below if you write one. Questions are
+          answered only from your profile and <a href="/answers">saved answers</a>; anything else waits for you.</span></label>
+      <label class="check"><input type="radio" name="ai_provider" value="local" {% if ai_mode == 'local' %}checked{% endif %}>
+        <span><strong>Local AI: free.</strong> A small AI model runs on this computer through
+          <a href="https://ollama.com" target="_blank" rel="noopener noreferrer">Ollama</a>, so nothing is sent anywhere.
+          It does everything Claude does, but slower and noticeably less well.</span></label>
+      <label class="check"><input type="radio" name="ai_provider" value="claude" {% if ai_mode == 'claude' %}checked{% endif %}>
+        <span><strong>Claude: best quality, billed per use</strong> to your Claude Console account (not covered by a
+          claude.ai subscription).</span></label>
+    </fieldset>
+
+    <h3>Local AI</h3>
+    {% if not local.running %}
+    <p class="muted">Ollama isn't running. Install it from ollama.com, open it, then download the model by running
+      <code>ollama pull {{ ai.local_model }}</code> in a terminal.</p>
+    {% elif not local.installed %}
+    <p class="muted">Ollama is running, but the model isn't downloaded. Run <code>ollama pull {{ ai.local_model }}</code>.
+      {% if local.models %}Downloaded: {{ local.models|join(', ') }}.{% endif %}</p>
+    {% else %}
+    <p>Ready: <code>{{ ai.local_model }}</code> is downloaded.</p>
+    {% endif %}
+    <div class="grid3">
+      <label>Model<input name="local_model" value="{{ ai.local_model }}"></label>
+      <label>Ollama address<input name="ollama_url" value="{{ ai.ollama_url }}"></label>
+    </div>
+
+    <h3>Claude</h3>
+    {% if claude_ok %}
+    <p>Connected. Uses <code>{{ model }}</code>.</p>
+    {% else %}
+    <p class="muted">Not connected. In a terminal, run <code>ant auth login</code>, or put <code>ANTHROPIC_API_KEY=…</code>
+      in the <code>.env</code> file in the JobPilot folder, then restart JobPilot.</p>
+    {% endif %}
+
+    <h3>Cover letter template <span class="muted">(used when AI is off)</span></h3>
+    <p class="muted">Leave empty to apply without a cover letter. <code>{title}</code>, <code>{company}</code>,
+      <code>{first_name}</code>, <code>{last_name}</code>, <code>{full_name}</code> and <code>{current_title}</code> are filled in for each job.</p>
+    <textarea name="cover_letter_template" rows="10" placeholder="Dear Hiring Team,&#10;&#10;I'm excited to apply for the {title} role at {company}. …&#10;&#10;Sincerely,&#10;{full_name}">{{ ai.cover_letter_template }}</textarea>
+  </section>
+  <section class="card" id="search">
+    <h2>Jobs you want</h2>
+    <div class="grid3">
+      <label>Job titles <span class="muted">(one per line; a job matches if its title contains any)</span>
+        <textarea name="titles" rows="6" placeholder="Software Engineer&#10;Backend Engineer">{{ p.search.titles|join('\n') }}</textarea></label>
+      <label>Skip titles containing <span class="muted">(one per line)</span>
+        <textarea name="exclude" rows="6" placeholder="Staff&#10;Manager&#10;Intern">{{ p.search.exclude|join('\n') }}</textarea></label>
+      <label>Locations <span class="muted">(one per line; empty = anywhere)</span>
+        <textarea name="locations" rows="6" placeholder="New York&#10;San Francisco&#10;United States">{{ p.search.locations|join('\n') }}</textarea></label>
+    </div>
+    <label class="check"><input type="checkbox" name="remote_ok" {% if p.search.remote_ok %}checked{% endif %}> Remote jobs match wherever they're based</label>
+  </section>
+
+  <section class="card" id="autopilot">
+    <h2>Autopilot</h2>
+    <p class="muted">While JobPilot is open, autopilot checks your companies' job boards, scores new matches, and tailors a
+      resume and cover letter for the good ones.</p>
+    <label class="check"><input type="checkbox" name="enabled" {% if p.autopilot.enabled %}checked{% endif %}> Run autopilot on a schedule</label>
+    <div class="grid3">
+      <label>Check every (hours)<input name="sync_every_hours" type="number" min="0.25" max="168" step="0.25" value="{{ p.autopilot.sync_every_hours }}"></label>
+      <label>Tailor and apply to jobs scoring at least<input name="min_score" type="number" min="0" max="100" value="{{ p.autopilot.min_score }}"></label>
+      <label>Score at most, per run<input name="max_score_per_run" type="number" min="1" max="500" value="{{ p.autopilot.max_score_per_run }}"></label>
+      <label>Tailor at most, per run<input name="max_prepare_per_run" type="number" min="0" max="100" value="{{ p.autopilot.max_prepare_per_run }}"></label>
+    </div>
+
+    <h3>Submitting</h3>
+    <fieldset class="radios">
+      <legend class="sr-only">How applications are submitted</legend>
+      <label class="check"><input type="radio" name="apply_mode" value="review" {% if p.autopilot.apply_mode != 'auto' %}checked{% endif %}>
+        <span><strong>I review and submit</strong> (recommended). Autopilot gets jobs ready; you click <em>Fill in the application</em>, check the form and submit.</span></label>
+      <label class="check"><input type="radio" name="apply_mode" value="auto" {% if p.autopilot.apply_mode == 'auto' %}checked{% endif %}>
+        <span><strong>Submit for me.</strong> Autopilot fills in and submits applications for ready jobs on its own. Anything it can't answer
+          confidently, a CAPTCHA, or a sign-in page stops it and the job moves to <em>Needs you</em>.</span></label>
+    </fieldset>
+    <div class="grid3">
+      <label>Most automatic submissions per day<input name="daily_limit" type="number" min="0" max="100" value="{{ p.autopilot.daily_limit }}"></label>
+    </div>
+    <label class="check"><input type="checkbox" name="headless" {% if p.autopilot.headless %}checked{% endif %}> Submit in a hidden browser window</label>
+    <label class="check"><input type="checkbox" name="allow_consent" {% if p.autopilot.allow_consent %}checked{% endif %}>
+      <span>When submitting for me, accept standard acknowledgements (privacy notice, “my answers are accurate”, arbitration or other
+        agreements the form requires). Leave this off to have those stop for you to read.</span></label>
+  </section>
+
+  <section class="card">
+    <h2>Documents</h2>
+    <label>Paper size
+      <select name="paper_size">
+        <option {% if p.paper_size != 'A4' %}selected{% endif %}>Letter</option>
+        <option {% if p.paper_size == 'A4' %}selected{% endif %}>A4</option>
+      </select></label>
+  </section>
+  <p><button class="btn primary">Save settings</button></p>
+</form>
+{% endblock %}

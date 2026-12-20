@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import score, badge %}
+{% block title %}Jobs · JobPilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Jobs <span class="muted">{{ total }}</span></h1>
+  <a class="btn" href="/jobs/new">Add a job by hand</a>
+</div>
+
+<form class="filters" method="get">
+  <input name="q" value="{{ f.q }}" placeholder="Search title, company, location" aria-label="Search">
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    {% for k, v in statuses.items() %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+  </select>
+  <select name="scope" aria-label="Which jobs">
+    <option value="match">Matching my search</option>
+    <option value="all" {% if f.scope == 'all' %}selected{% endif %}>All jobs</option>
+  </select>
+  <select name="sort" aria-label="Sort">
+    <option value="score" {% if f.sort == 'score' %}selected{% endif %}>Best fit first</option>
+    <option value="new" {% if f.sort == 'new' %}selected{% endif %}>Newest found</option>
+    <option value="posted" {% if f.sort == 'posted' %}selected{% endif %}>Newest posted</option>
+    <option value="applied" {% if f.sort == 'applied' %}selected{% endif %}>Recently applied</option>
+  </select>
+  <input name="min_score" value="{{ f.min_score }}" placeholder="Min fit" inputmode="numeric" size="6" aria-label="Minimum fit score">
+  <label class="check"><input type="checkbox" name="closed" value="1" {% if f.closed %}checked{% endif %}> Include closed</label>
+  <button class="btn">Apply filters</button>
+</form>
+
+<form method="post" action="/jobs/bulk">
+  <input type="hidden" name="back" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+  <div class="bulkbar">
+    <span class="muted">With selected:</span>
+    <button name="action" value="score" class="btn small" data-busy="Starting…">Score fit</button>
+    <button name="action" value="shortlisted" class="btn small">Shortlist</button>
+    <button name="action" value="skipped" class="btn small">Skip</button>
+    <button name="action" value="new" class="btn small">Back to New</button>
+  </div>
+  <table class="jobs">
+    <thead>
+      <tr><th><input type="checkbox" data-select-all aria-label="Select all"></th><th>Fit</th><th>Role</th><th>Location</th><th>Found</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr class="{{ 'closed' if j.closed }}">
+        <td><input type="checkbox" name="ids" value="{{ j.id }}" aria-label="Select {{ j.title }}"></td>
+        <td>{{ score(j) }}</td>
+        <td><a class="title" href="/jobs/{{ j.id }}">{{ j.title }}</a><div class="muted">{{ j.company_name }}{% if j.closed %} · no longer listed{% endif %}</div></td>
+        <td class="muted">{{ j.location }}</td>
+        <td class="muted nowrap">{{ j.first_seen_at|ago }}</td>
+        <td>{{ badge(j.status, statuses) }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty">
+        No jobs here.
+        {% if f.scope != 'all' %}<a href="/jobs?scope=all">Show all jobs</a>, or widen your search in <a href="/settings#search">Settings</a>.{% endif %}
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</form>
+{% if total > jobs|length %}<p class="muted">Showing the first {{ jobs|length }} of {{ total }}. Narrow it down with the filters.</p>{% endif %}
+{% endblock %}

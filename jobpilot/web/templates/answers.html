@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Saved answers · JobPilot{% endblock %}
+{% block content %}
+<h1>Saved answers</h1>
+<p class="muted">Application questions and the answers JobPilot gives. Your own answers always win; answers the AI
+  wrote are reused for the same question at other companies, so check them. Edit any answer and save to make it yours.</p>
+
+<section class="card">
+  <h2>Add an answer</h2>
+  <form method="post" action="/answers/save" class="stack">
+    <label>Question, as it appears on forms<input name="question" required placeholder="e.g. Are you legally authorized to work in the United States?"></label>
+    <label>Your answer<textarea name="answer" rows="3" required></textarea></label>
+    <button class="btn primary">Save answer</button>
+  </form>
+</section>
+
+{% for a in answers %}
+<section class="card answer">
+  <form method="post" action="/answers/save" class="stack">
+    <input type="hidden" name="key" value="{{ a.key }}">
+    <input type="hidden" name="question" value="{{ a.question }}">
+    <div class="answer-head">
+      <strong>{{ a.question }}</strong>
+      <span class="badge {{ 'st-applied' if a.source == 'you' else 'st-new' }}">{{ 'Yours' if a.source == 'you' else 'Written by AI' }}</span>
+      <span class="muted small">{{ a.updated_at|ago }}</span>
+    </div>
+    <textarea name="answer" rows="{{ 2 if a.answer|length < 160 else 5 }}">{{ a.answer }}</textarea>
+    <div class="row-actions">
+      <button class="btn small">Save</button>
+      <button class="btn small danger" formaction="/answers/delete" data-confirm-click="Delete this answer?">Delete</button>
+    </div>
+  </form>
+</section>
+{% else %}
+<p class="empty">No saved answers yet. They build up as JobPilot fills in applications.</p>
+{% endfor %}
+{% endblock %}

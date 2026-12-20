@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Profile · JobPilot{% endblock %}
+{% macro field(name, label, hint='', type='text', placeholder='') -%}
+  <label>{{ label }}{% if hint %} <span class="muted">{{ hint }}</span>{% endif %}
+    <input name="{{ name }}" type="{{ type }}" value="{{ p[name] }}" placeholder="{{ placeholder }}"></label>
+{%- endmacro %}
+{% macro choice(name, label, options) -%}
+  <label>{{ label }}
+    <select name="{{ name }}">
+      {% if p[name] not in options %}<option value="{{ p[name] }}" selected>{{ p[name] or '—' }}</option>{% endif %}
+      {% for o in options %}<option {% if p[name] == o %}selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select></label>
+{%- endmacro %}
+{% block content %}
+<h1>Your profile</h1>
+<p class="muted">Everything here stays on this computer. JobPilot uses it to fill in applications. It's sent to Claude
+  only if you choose Claude in <a href="/settings#ai">Settings → AI</a>.</p>
+
+<form method="post" action="/profile">
+  <section class="card">
+    <h2>Contact</h2>
+    <div class="grid3">
+      {{ field('first_name', 'First name') }}
+      {{ field('last_name', 'Last name') }}
+      {{ field('preferred_name', 'Preferred name', '(optional)') }}
+      {{ field('email', 'Email', type='email') }}
+      {{ field('phone', 'Phone', type='tel', placeholder='+1 555 123 4567') }}
+      {{ field('location', 'Location', placeholder='San Francisco, CA, United States') }}
+      {{ field('address', 'Street address', '(optional)') }}
+      {{ field('postal_code', 'Postal code', '(optional)') }}
+      {{ field('pronouns', 'Pronouns', '(optional)') }}
+      {{ field('linkedin', 'LinkedIn', type='url', placeholder='https://linkedin.com/in/…') }}
+      {{ field('github', 'GitHub', type='url', placeholder='https://github.com/…') }}
+      {{ field('portfolio', 'Website / portfolio', type='url') }}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Work</h2>
+    <div class="grid3">
+      {{ field('current_title', 'Current title') }}
+      {{ field('current_company', 'Current company') }}
+      {{ field('years_experience', 'Years of experience') }}
+      {{ field('work_authorization', 'Work authorization', placeholder='US citizen / Green card / F-1 OPT…') }}
+      {{ choice('authorized_in_country', 'Legally authorized to work in the country you live in?', ['Yes', 'No']) }}
+      {{ choice('needs_sponsorship', 'Need visa sponsorship now or later?', ['No', 'Yes']) }}
+      {{ field('willing_to_relocate', 'Willing to relocate?', placeholder='Yes / No / Only to NYC') }}
+      {{ field('work_arrangement', 'Work arrangement', placeholder='Remote or hybrid') }}
+      {{ field('salary_expectation', 'Salary expectation', placeholder='$150,000 – $180,000') }}
+      {{ field('notice_period', 'Notice period', placeholder='2 weeks') }}
+      {{ field('earliest_start_date', 'Earliest start date', placeholder='2 weeks after offer') }}
+      {{ field('how_heard', 'Usual answer to “How did you hear about us?”', placeholder='Company website') }}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Voluntary self-identification</h2>
+    <p class="muted">US employers ask these optional questions. They never affect your application; the default declines to answer.</p>
+    <div class="grid3">
+      {{ choice('gender', 'Gender', ['Decline to self-identify', 'Male', 'Female', 'Non-binary']) }}
+      {{ choice('hispanic_latino', 'Hispanic or Latino?', ['Decline to self-identify', 'Yes', 'No']) }}
+      {{ choice('race_ethnicity', 'Race / ethnicity', ['Decline to self-identify', 'American Indian or Alaska Native', 'Asian', 'Black or African American', 'Native Hawaiian or Other Pacific Islander', 'White', 'Two or More Races']) }}
+      {{ choice('veteran_status', 'Veteran status', ['Decline to self-identify', 'I am not a protected veteran', 'I identify as one or more of the classifications of protected veteran']) }}
+      {{ choice('disability_status', 'Disability', ['Decline to self-identify', 'No, I do not have a disability', 'Yes, I have a disability (or previously had a disability)']) }}
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Anything else the AI should know</h2>
+    <p class="muted">Facts the AI may use when answering application questions: clearances, languages, why you're
+      looking, what you're proud of. It only uses what's written here and in your resume.</p>
+    <textarea name="about_me" rows="6">{{ p.about_me }}</textarea>
+  </section>
+  <p><button class="btn primary">Save profile</button></p>
+</form>
+
+<section class="card" id="resume">
+  <h2>Master resume</h2>
+  <p class="muted">The source of truth for every tailored version. Upload a PDF to convert it, or paste and edit it as
+    Markdown (<code># Name</code>, <code>## Experience</code>, <code>- bullet</code>).
+    {% if has_pdf %}Your uploaded PDF is used as-is when a job hasn't been tailored.{% endif %}</p>
+  <form method="post" action="/profile/resume-file" enctype="multipart/form-data" class="row">
+    <input type="file" name="file" accept="application/pdf" required aria-label="Resume PDF">
+    <button class="btn" data-busy="Uploading…{{ ' converting' if ai_mode != 'off' }}">Upload PDF</button>
+  </form>
+  <form method="post" action="/profile/resume-text" class="stack">
+    <textarea name="resume_markdown" rows="28" spellcheck="true" placeholder="# Your Name&#10;email · phone · city&#10;&#10;## Experience&#10;### Title, Company (2022 – now)&#10;- What you did and the result">{{ p.resume_markdown }}</textarea>
+    <button class="btn primary">Save resume</button>
+  </form>
+</section>
+{% endblock %}

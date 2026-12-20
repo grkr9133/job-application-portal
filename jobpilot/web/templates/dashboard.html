@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import joblist %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <form method="post" action="/autopilot/run">
+    <button class="btn primary" data-busy="Starting…" {% if autopilot_state.running %}disabled{% endif %}>Run autopilot now</button>
+  </form>
+</div>
+
+{% if not setup_done %}
+<section class="card setup">
+  <h2>Get set up</h2>
+  <p class="muted">Five steps, then JobPilot can find, score and apply to jobs for you.</p>
+  <ol class="checklist">
+    {% for label, done, link in setup %}
+    <li class="{{ 'done' if done }}"><a href="{{ link }}">{{ label }}</a>{% if done %}<span class="tick" aria-label="done">✓</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+
+<section class="pipeline" aria-label="Pipeline">
+  {% for key in ['new', 'shortlisted', 'ready', 'needs_you', 'applied', 'interviewing', 'offer'] %}
+  <a class="stat st-{{ key }}" href="/jobs?status={{ key }}&scope=all">
+    <span class="n">{{ counts[key] }}</span><span class="l">{{ statuses[key] }}</span>
+  </a>
+  {% endfor %}
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Ready to apply</h2>
+    {{ joblist(ready, "Nothing yet. Jobs land here once their resume and cover letter are tailored.", apply_button=true, browser_busy=browser_busy) }}
+  </section>
+  <section class="card">
+    <h2>Needs you</h2>
+    {{ joblist(needs, "Nothing is waiting on you.", show_needs=true) }}
+  </section>
+  <section class="card">
+    <h2>Best new matches</h2>
+    {{ joblist(fresh, "No new jobs match your search yet. Add companies, or widen your search in Settings.") }}
+    {% if fresh %}<p><a href="/jobs?status=new">See all new matches →</a></p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Autopilot</h2>
+    <dl class="kv">
+      <dt>Schedule</dt>
+      <dd>{% if settings.enabled %}On, every {{ settings.sync_every_hours|round(2)|string|replace('.0', '') }} h{% if next_run %} · next run {{ next_run }}{% endif %}{% else %}Off{% endif %}</dd>
+      <dt>Applying</dt>
+      <dd>{% if settings.apply_mode == 'auto' %}Submits automatically, up to {{ settings.daily_limit }} a day, for jobs scoring {{ settings.min_score }}+{% else %}Prepares jobs scoring {{ settings.min_score }}+; you review and submit{% endif %}</dd>
+      <dt>Submitted today</dt><dd>{{ applied_today }}</dd>
+      <dt>Last run</dt><dd>{{ autopilot_state.last_result or 'Not yet' }}</dd>
+    </dl>
+    <p><a href="/settings#autopilot">Change autopilot settings →</a></p>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Activity</h2>
+  <ul class="activity">
+    {% for a in activity %}
+    <li>
+      <span class="when">{{ a.at|ago }}</span>
+      <span class="kind k-{{ a.kind }}">{{ a.kind }}</span>
+      <span>{% if a.job_id %}<a href="/jobs/{{ a.job_id }}">{{ a.job_title }} · {{ a.job_company }}</a>: {% endif %}{{ a.message }}</span>
+    </li>
+    {% else %}
+    <li class="empty">Nothing has happened yet.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

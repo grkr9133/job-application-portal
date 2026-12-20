@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Companies · JobPilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Companies you watch</h1>
+  {% if companies %}
+  <form method="post" action="/companies/sync-all">
+    <button class="btn" data-busy="Starting…" {% if autopilot_state.running %}disabled{% endif %}>Check all boards now</button>
+  </form>
+  {% endif %}
+</div>
+
+<section class="card">
+  <h2>Add a company</h2>
+  <p class="muted">Type a company name to find its Greenhouse, Lever or Ashby job board, or paste a link to its job board
+    (Workday boards need the link, e.g. <code>https://company.wd5.myworkdayjobs.com/External</code>).</p>
+  <form method="post" action="/companies/find" class="row">
+    <input name="query" value="{{ query }}" placeholder="Company name or job board link" required aria-label="Company name or job board link">
+    <button class="btn primary" data-busy="Searching…">Find job board</button>
+  </form>
+
+  {% if found %}
+  <h3>Several boards matched “{{ query }}”. Which one?</h3>
+  <ul class="choices">
+    {% for h in found %}
+    <li>
+      <form method="post" action="/companies/add">
+        <input type="hidden" name="name" value="{{ h.name }}">
+        <input type="hidden" name="ats" value="{{ h.ats }}">
+        <input type="hidden" name="board" value="{{ h.board }}">
+        <button class="btn small" data-busy="Adding…">Watch</button>
+      </form>
+      <span><strong>{{ h.name }}</strong> <span class="muted">· {{ labels.get(h.ats, h.ats) }} board “{{ h.board }}” · {{ h.jobs }} open roles</span></span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+
+<section class="card">
+  {% if companies %}
+  <table class="companies">
+    <thead><tr><th>Company</th><th>Board</th><th>Open roles</th><th>Last checked</th><th></th></tr></thead>
+    <tbody>
+      {% for c in companies %}
+      <tr class="{{ 'off' if not c.enabled }}">
+        <td><a href="/jobs?q={{ c.name|urlencode }}&scope=all">{{ c.name }}</a>{% if not c.enabled %} <span class="muted">(paused)</span>{% endif %}
+          {% if c.last_error %}<div class="error-text">{{ c.last_error }}</div>{% endif %}</td>
+        <td><a href="{{ urls[c.id] }}" target="_blank" rel="noopener noreferrer">{{ labels.get(c.ats, c.ats) }}</a></td>
+        <td>{{ c.job_count }}</td>
+        <td class="muted nowrap">{{ c.last_synced_at|ago or 'never' }}</td>
+        <td class="row-actions">
+          <form method="post" action="/companies/{{ c.id }}/sync"><button class="btn small" data-busy="Checking…">Check now</button></form>
+          <form method="post" action="/companies/{{ c.id }}/toggle"><button class="btn small">{{ 'Pause' if c.enabled else 'Resume' }}</button></form>
+          <form method="post" action="/companies/{{ c.id }}/delete" data-confirm="Stop watching {{ c.name }}? Jobs already found stay on the Jobs page."><button class="btn small danger">Remove</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty">You're not watching any companies yet. Add the ones you'd like to work for above; JobPilot checks their
+    job boards on a schedule and shows new roles that match your search.</p>
+  {% endif %}
+</section>
+{% endblock %}

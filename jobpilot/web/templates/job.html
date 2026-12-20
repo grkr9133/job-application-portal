@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_macros.html" import score, badge %}
+{% block title %}{{ job.title }} · {{ job.company_name }}{% endblock %}
+{% block content %}
+<div class="job-head">
+  {{ score(job) }}
+  <div>
+    <h1>{{ job.title }}</h1>
+    <p class="muted">
+      {{ job.company_name }}{% if job.location %} · {{ job.location }}{% endif %}
+      · {{ labels.get(job.source, job.source) }}
+      {% if job.posted_at %} · posted {{ job.posted_at|ago }}{% endif %}
+      · found {{ job.first_seen_at|ago }}
+      {% if job.closed %} · <strong>no longer listed</strong>{% endif %}
+    </p>
+    <p>
+      {{ badge(job.status, statuses) }}
+      {% if job.applied_at %}<span class="muted">Applied {{ job.applied_at|ago }}</span>{% endif %}
+      <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">View posting ↗</a>
+    </p>
+  </div>
+</div>
+
+{% if job.needs and job.status == 'needs_you' %}
+<section class="card callout">
+  <h2>Needs you</h2>
+  <p class="pre">{{ job.needs }}</p>
+  <p class="muted">Fix it in the application window, or save the answer on the <a href="/answers">Answers</a> page so it's filled in next time.
+    {% if has_shot %}<a href="/jobs/{{ job.id }}/files/screenshot" target="_blank">See where it stopped</a>.{% endif %}</p>
+</section>
+{% endif %}
+
+<section class="card actions">
+  <div class="action-row">
+    <form method="post" action="/jobs/{{ job.id }}/apply">
+      <input type="hidden" name="mode" value="review">
+      <button class="btn primary" data-busy="Opening…" {% if browser_busy %}disabled title="An application window is already open"{% endif %}>Fill in the application</button>
+    </form>
+    <form method="post" action="/jobs/{{ job.id }}/apply" data-confirm="JobPilot will fill in and SUBMIT this application without showing it to you first. Submit it now?">
+      <input type="hidden" name="mode" value="auto">
+      <button class="btn" data-busy="Submitting…" {% if browser_busy %}disabled{% endif %}>Submit it for me</button>
+    </form>
+    <form method="post" action="/jobs/{{ job.id }}/prepare">
+      {% if ai_mode == 'off' %}
+      <button class="btn" data-busy="Working…" {% if not has_resume or job.status == 'ready' %}disabled{% endif %}>Get ready to apply</button>
+      {% else %}
+      <button class="btn" data-busy="Tailoring… {{ '(a few minutes on local AI)' if ai_mode == 'local' else '(about a minute)' }}" {% if not ai_ready or not has_resume %}disabled{% endif %}>
+        {{ 'Re-tailor resume & cover letter' if job.resume_md else 'Tailor resume & cover letter' }}</button>
+      {% endif %}
+    </form>
+    <form method="post" action="/jobs/{{ job.id }}/score">
+      <button class="btn" data-busy="Scoring…" {% if not ai_ready %}disabled{% endif %}>{{ 'Re-score fit' if fit else 'Score fit' }}</button>
+    </form>
+    <form method="post" action="/jobs/{{ job.id }}/status" class="inline">
+      <label class="muted" for="status">Move to</label>
+      <select id="status" name="status" data-autosubmit>
+        {% for k, v in statuses.items() %}<option value="{{ k }}" {% if job.status == k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      </select>
+      <noscript><button class="btn small">Save</button></noscript>
+    </form>
+  </div>
+  <p class="muted small">
+    <strong>Fill in the application</strong> opens a browser window with every field filled in; you check it and click Submit.
+    {% if ai_mode == 'off' %}<br>AI is off: scores are keyword matches and applications use your master resume. <a href="/settings#ai">Change in Settings</a>.{% endif %}
+    {% if not ai_ready %}<br>Claude isn't connected: <a href="/settings#ai">connect it, or pick a free option, in Settings</a>.{% endif %}
+    {% if not has_resume %}<br>Add your resume on the <a href="/profile#resume">Profile</a> page first.{% endif %}
+    {% if browser_busy %}<br>An application window is open right now; finish or close it first.{% endif %}
+  </p>
+</section>
+
+{% if fit %}
+<section class="card">
+  <h2>Fit: {{ fit.score }}/100 · {{ fit.verdict|capitalize }}</h2>
+  <p>{{ fit.summary }}</p>
+  <div class="grid3">
+    <div><h3>Strengths</h3><ul>{% for s in fit.strengths %}<li>{{ s }}</li>{% else %}<li class="muted">None listed</li>{% endfor %}</ul></div>
+    <div><h3>Gaps</h3><ul>{% for s in fit.gaps %}<li>{{ s }}</li>{% else %}<li class="muted">None listed</li>{% endfor %}</ul></div>
+    <div><h3>Dealbreakers</h3><ul>{% for s in fit.dealbreakers %}<li>{{ s }}</li>{% else %}<li class="muted">None</li>{% endfor %}</ul></div>
+  </div>
+</section>
+{% endif %}
+
+<section class="card" id="materials">
+  <h2>Resume and cover letter for this job</h2>
+  {% if job.resume_md or job.cover_letter %}
+  <p>
+    {% if has_resume_pdf %}<a class="btn small" href="/jobs/{{ job.id }}/files/resume" target="_blank">Open resume PDF</a>{% endif %}
+    {% if has_letter_pdf %}<a class="btn small" href="/jobs/{{ job.id }}/files/cover-letter" target="_blank">Open cover letter PDF</a>{% endif %}
+  </p>
+  {% if changes %}
+  <details>
+    <summary>What the AI changed from your master resume ({{ changes|length }})</summary>
+    <ul>{% for c in changes %}<li>{{ c }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+  <form method="post" action="/jobs/{{ job.id }}/materials">
+    <div class="grid2">
+      <label>Resume (Markdown)<textarea name="resume_md" rows="26" spellcheck="true">{{ job.resume_md or '' }}</textarea></label>
+      <label>Cover letter<textarea name="cover_letter" rows="26" spellcheck="true">{{ job.cover_letter or '' }}</textarea></label>
+    </div>
+    <button class="btn" data-busy="Saving…">Save edits and rebuild PDFs</button>
+  </form>
+  {% else %}
+  <p class="muted">Not tailored yet. Without tailoring, applications use your master resume and no cover letter.
+    {% if ai_mode != 'off' %}Click <strong>Tailor resume &amp; cover letter</strong> above to write versions for this job.{% endif %}</p>
+  {% endif %}
+</section>
+
+<div class="grid2">
+  <section class="card">
+    <h2>Notes</h2>
+    <form method="post" action="/jobs/{{ job.id }}/notes">
+      <textarea name="notes" rows="5" placeholder="Recruiter name, referral, interview dates…">{{ job.notes }}</textarea>
+      <button class="btn small">Save notes</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>History</h2>
+    <ul class="activity">
+      {% for a in history %}
+      <li><span class="when">{{ a.at|ago }}</span><span class="kind k-{{ a.kind }}">{{ a.kind }}</span><span>{{ a.message }}</span></li>
+      {% else %}
+      <li class="empty">Nothing yet.</li>
+      {% endfor %}
+    </ul>
+    {% if has_shot %}<p><a href="/jobs/{{ job.id }}/files/screenshot" target="_blank">Screenshot of the last application attempt</a></p>{% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Job description</h2>
+  {% if job.description %}
+  <div class="description pre">{{ job.description }}</div>
+  {% else %}
+  <p class="muted">No description saved yet. It's fetched when the job is scored or tailored.</p>
+  {% endif %}
+</section>
+{% endblock %}

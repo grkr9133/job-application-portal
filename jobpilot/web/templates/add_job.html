@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Add a job · JobPilot{% endblock %}
+{% block content %}
+<h1>Add a job</h1>
+
+<section class="card">
+  <h2>From a link</h2>
+  <p class="muted">Works best with Greenhouse, Lever, Ashby and Workday job links. Other career pages work when they publish
+    the job in a standard format; if one doesn't, paste the description below.</p>
+  <form method="post" action="/jobs/new" class="row">
+    <input name="url" type="url" placeholder="https://…" required aria-label="Job link">
+    <button class="btn primary" data-busy="Fetching…">Add job</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>By hand</h2>
+  <form method="post" action="/jobs/new" class="stack">
+    <div class="grid3">
+      <label>Job title<input name="title" required></label>
+      <label>Company<input name="company" required></label>
+      <label>Location<input name="location"></label>
+    </div>
+    <label>Application link <span class="muted">(needed for JobPilot to fill in the form)</span><input name="url" type="url" placeholder="https://…"></label>
+    <label>Job description<textarea name="description" rows="14" required placeholder="Paste the full job description"></textarea></label>
+    <button class="btn primary">Add job</button>
+  </form>
+</section>
+{% endblock %}

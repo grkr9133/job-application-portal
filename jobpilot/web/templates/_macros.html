@@ -1,0 +1,36 @@
+{% macro score(job) -%}
+  {%- if job.fit_score is not none -%}
+    <span class="score {{ 'hi' if job.fit_score >= 80 else ('mid' if job.fit_score >= 65 else 'lo') }}" title="Fit score">{{ job.fit_score }}</span>
+  {%- else -%}
+    <span class="score none" title="Not scored yet">–</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro badge(status, statuses) -%}
+  <span class="badge st-{{ status }}">{{ statuses.get(status, status) }}</span>
+{%- endmacro %}
+
+{% macro joblist(jobs, empty, apply_button=false, browser_busy=false, show_needs=false) -%}
+  {% if jobs %}
+  <ul class="joblist">
+    {% for j in jobs %}
+    <li>
+      {{ score(j) }}
+      <div class="jl-main">
+        <a href="/jobs/{{ j.id }}">{{ j.title }}</a>
+        <div class="muted">{{ j.company_name }}{% if j.location %} · {{ j.location }}{% endif %}</div>
+        {% if show_needs and j.needs %}<div class="needs-line">{{ j.needs.split('\n')[0] }}</div>{% endif %}
+      </div>
+      {% if apply_button %}
+      <form method="post" action="/jobs/{{ j.id }}/apply">
+        <input type="hidden" name="mode" value="review">
+        <button class="btn small" data-busy="Opening…" {% if browser_busy %}disabled title="An application window is already open"{% endif %}>Apply</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ empty }}</p>
+  {% endif %}
+{%- endmacro %}

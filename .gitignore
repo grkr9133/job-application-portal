@@ -1,0 +1,8 @@
+# Your personal data: profile, resumes, job database, browser sign-ins
+data/
+.env
+
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/

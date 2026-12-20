@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}JobPilot{% endblock %}</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span>JobPilot</a>
+    <nav aria-label="Main">
+      <a href="/" {% if nav == 'home' %}aria-current="page"{% endif %}>Dashboard</a>
+      <a href="/jobs" {% if nav == 'jobs' %}aria-current="page"{% endif %}>Jobs</a>
+      <a href="/companies" {% if nav == 'companies' %}aria-current="page"{% endif %}>Companies</a>
+      <a href="/answers" {% if nav == 'answers' %}aria-current="page"{% endif %}>Answers</a>
+      <a href="/profile" {% if nav == 'profile' %}aria-current="page"{% endif %}>Profile</a>
+      <a href="/settings" {% if nav == 'settings' %}aria-current="page"{% endif %}>Settings</a>
+    </nav>
+    <form class="quick-add" method="post" action="/jobs/new">
+      <input name="url" type="url" placeholder="Paste a job link to add it…" aria-label="Job link" required>
+    </form>
+  </header>
+
+  <div class="live" data-live {% if not autopilot_state.running %}hidden{% endif %}>
+    <span class="spinner" aria-hidden="true"></span>
+    <span data-live-text>{{ autopilot_state.step or autopilot_state.task }}</span>
+  </div>
+
+  <main>
+    {% if ok %}<div class="flash ok" role="status">{{ ok }}</div>{% endif %}
+    {% if err %}<div class="flash err" role="alert">{{ err }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
