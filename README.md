@@ -267,3 +267,9 @@ connection and no AI account.
 | `ANTHROPIC_API_KEY` | Claude API key, if you use Claude and don't sign in with `ant auth login` |
 | `JOBPILOT_MODEL` | Claude model to use (default `claude-opus-5-5`) |
 | `JOBPILOT_DATA_DIR` | where your data is stored (default `./data`) |
+
+---
+
+## License
+
+MIT: free to use, change and share. See [LICENSE](LICENSE).

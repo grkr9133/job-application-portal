@@ -7,6 +7,8 @@ name = "jobpilot"
 version = "0.1.0"
 description = "Personal job application assistant: watches company job boards, scores fit with Claude, tailors your resume and fills in applications."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.23",
